@@ -68,7 +68,7 @@ nav{background:#fff;border-radius:26px 26px 0 0;box-shadow:0 -6px 24px #14286b1a
 nav button{box-shadow:none;background:#eef2fb}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .chips{display:flex;gap:8px;align-items:center;min-width:0}
-#who{min-height:36px;padding:0 12px;font-size:15px;max-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.face{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#fff;overflow:hidden;flex:none;box-shadow:0 0 0 3px var(--sun);line-height:1}.face img{width:100%;height:100%;object-fit:cover;display:block}.me{display:flex;flex-direction:column;align-items:center;gap:6px}.av{min-width:48px;min-height:48px;padding:2px 6px;font-size:26px;background:#fff}.av[aria-pressed=true]{outline:4px solid var(--sun);background:#fff8dc}#who{display:inline-flex;align-items:center;gap:6px}#who .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#snd{min-height:36px;min-width:44px;padding:0 10px;font-size:20px;background:#fff;box-shadow:0 4px 14px #14286b22}#who{min-height:36px;padding:0 12px;font-size:15px;max-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 h1{font-size:17px!important;line-height:1.4}header{gap:8px}h1 img{flex:none}#stars{white-space:nowrap}
 input{font:inherit;width:100%;box-sizing:border-box;text-align:center;padding:12px;border-radius:16px;border:2px solid #14286b;background:#fff;color:var(--ink)}
 .list button.locked{filter:grayscale(1);opacity:.6}
@@ -82,7 +82,7 @@ button[aria-current=true]{background:#14286b;color:#fff}
 </style>
 </head>
 <body>
-<header><h1><img src="logo.jpg" alt="">हाम्रो बाल बाइबल</h1><span class="chips"><button type="button" id="who" hidden></button><span id="stars" aria-label="ताराहरू">⭐ ०</span></span></header>
+<header><h1><img src="logo.jpg" alt="">हाम्रो बाल बाइबल</h1><span class="chips"><button type="button" id="snd" aria-pressed="true" aria-label="आवाज बन्द गर">🔊</button><button type="button" id="who" hidden></button><span id="stars" aria-label="ताराहरू">⭐ ०</span></span></header>
 <button type="button" id="install" hidden style="margin:0 16px 8px;background:#ffca28">📲 एप इन्स्टल गर्नुहोस्</button>
 <p id="off" role="status" style="margin:0;text-align:center;font-size:14px"></p>
 <main id="view"></main>
@@ -94,7 +94,65 @@ const num=n=>String(n).replace(/\d/g,d=>"०१२३४५६७८९"[d]);
 let data={cur:-1,players:[]},won={};
 try{const d=JSON.parse(localStorage.getItem("hbb-players"));if(d&&Array.isArray(d.players))data=d}catch(e){}
 function save(){try{localStorage.setItem("hbb-players",JSON.stringify(data))}catch(e){}}
-function star(k){won[k]=1;save();count()}
+
+const snd=(()=>{let ctx=null,mg=null,bus=null,nb=null,nz=null,tm=0,nx=0,bar=0,T=null,cur=-9,muted=false,hidden=false;
+ try{muted=localStorage.getItem("hbb-mute")==="1"}catch(e){}
+ const MG=.16,hz=m=>440*Math.pow(2,(m-69)/12);
+ const HOME={E:.27,feel:0,
+  M:[[72,76,79,76,72,76,79,79],[71,74,79,74,71,74,79,0],[69,72,76,72,69,72,76,76],[72,76,77,76,72,69,72,0],[79,79,76,79,84,79,76,72],[74,74,71,74,79,74,71,67],[77,76,72,69,72,76,77,0],[74,77,74,71,67,71,74,0]],
+  BS:[48,43,45,41,48,43,41,43],CH:[[60,64,67],[59,62,67],[57,60,64],[57,60,65],[60,64,67],[59,62,67],[57,60,65],[59,62,67]]};
+ /* every level gets its own tune: seeded, so a level always sounds the same */
+ function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+ const PENT=[0,2,4,7,9],PROGS=[[0,7,9,5],[0,5,7,5],[0,9,5,7],[0,4,5,7],[0,5,9,7]],MIN=[2,4,9],
+  RP=[[1,1,1,1,1,1,1,0],[1,0,1,1,1,0,1,1],[1,1,0,1,1,1,0,1],[1,1,1,0,1,1,1,1],[1,0,1,0,1,1,1,1]],KEYS=[60,62,64,65,67,57,59,55];
+ function gen(n){const r=rng(n*7919+101),tn=KEYS[n%8],pr=PROGS[(n+Math.floor(n/5))%5],bpm=104+((n*9)%26),feel=n%4,
+   pn=i=>tn+PENT[i%5]+12*Math.floor(i/5),cl=i=>Math.max(0,Math.min(8,i));
+  const ds=[];for(let b=0;b<8;b++)ds.push(b==7?7:pr[b%4]);
+  const walk=(s,rp)=>{let i=s;return rp.map(x=>{if(!x)return -1;i=cl(i+[-2,-1,0,1,1,2][Math.floor(r()*6)]);return i})};
+  const rA=RP[Math.floor(r()*5)],rB=RP[Math.floor(r()*5)],A=walk(2+Math.floor(r()*4),rA),B=walk(A.filter(x=>x>=0).pop(),rB);
+  const A2=A.slice(),A3=A.map(x=>x<0?x:cl(x+1));for(let k=5;k<8;k++)if(A2[k]>=0)A2[k]=cl(A2[k]+[-2,-1,1,2][Math.floor(r()*4)]);
+  const END=[3,2,1,2,1,0,-1,-1],plan=[A,A2,B,A3,A,B,A2,END];
+  return{E:60/bpm/2,feel,M:plan.map(bar=>bar.map(x=>x<0?0:pn(x))),
+   BS:ds.map(d=>48+((tn+d)%12)),CH:ds.map(d=>{const p=tn-12+d;return[p,p+(MIN.includes(d)?3:4),p+7]})}}
+ function tone(f,t,d,type,v,out,a){a=a||.008;const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(out);o.start(t);o.stop(t+d+.05)}
+ function lead(m,t,feel){const f=hz(m);
+  if(feel===0){tone(f,t,.38,"sine",.5,bus);tone(f*2,t,.23,"sine",.14,bus);tone(f*3,t,.12,"sine",.05,bus)}
+  else if(feel===1){tone(f,t,.24,"triangle",.55,bus);tone(f*2,t,.12,"sine",.14,bus)}
+  else if(feel===2){tone(f*2,t,.5,"sine",.3,bus);tone(f,t,.3,"sine",.22,bus)}
+  else{tone(f,t,.28,"square",.2,bus);tone(f*2,t,.1,"sine",.1,bus)}}
+ function kick(t,v){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.18);o.connect(g);g.connect(bus);o.start(t);o.stop(t+.2)}
+ function hat(t,v){const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=nb;f.type="highpass";f.frequency.value=7000;
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.05);s.connect(f);f.connect(g);g.connect(bus);s.start(t);s.stop(t+.06)}
+ function mkBus(){const g=ctx.createGain();if(T.feel===3){const f=ctx.createBiquadFilter();f.type="lowpass";f.frequency.value=2400;g.connect(f);f.connect(mg)}else g.connect(mg);return g}
+ function swap(){if(!ctx)return;const old=bus;if(old){old.gain.setTargetAtTime(0,ctx.currentTime,.05);setTimeout(()=>{try{old.disconnect()}catch(e){}},1500)}bus=mkBus();bar=0;nx=ctx.currentTime+.2}
+ function track(n){if(n===cur)return;cur=n;T=n<0?HOME:gen(n);swap()}
+ function sched(){if(!ctx||ctx.state!=="running"||!T)return;
+  while(nx<ctx.currentTime+1.5){const m=T.M[bar],bs=T.BS[bar],ch=T.CH[bar],E=T.E,fl=T.feel;
+   for(let i=0;i<8;i++){const t=nx+i*E;
+    if(m[i])lead(m[i],t,fl);
+    if(i%4===0){if(fl!==1||i===0)kick(t,fl===2?.4:.7);tone(hz(bs),t,.4,"triangle",.65,bus,.01)}
+    else if(i===2||i===6)tone(hz(bs+12),t,.25,"triangle",.3,bus,.01);
+    else if(i===3)tone(hz(bs+7),t,.25,"triangle",.3,bus,.01);
+    if(i%2===1||fl===1)hat(t,fl===1?.09:.14);
+    if(i===2||i===6)ch.forEach(n=>tone(hz(n),t,.22,"triangle",.1,bus,.01))}
+   nx+=8*E;bar=(bar+1)%T.M.length}}
+ function paint(){const b=document.getElementById("snd");if(!b)return;b.textContent=muted?"🔇":"🔊";b.setAttribute("aria-pressed",String(!muted));b.setAttribute("aria-label",muted?"आवाज खोल":"आवाज बन्द गर")}
+ function sync(){if(!ctx)return;if(muted||hidden){ctx.suspend&&ctx.suspend()}else{ctx.resume&&ctx.resume().then(()=>{nx=Math.max(nx,ctx.currentTime+.1);sched()}).catch(()=>{})}}
+ function init(){if(ctx||muted)return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ctx=new A();mg=ctx.createGain();mg.gain.value=MG;mg.connect(ctx.destination);
+  const mk=s=>{const b=ctx.createBuffer(1,Math.floor(ctx.sampleRate*s),ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b};
+  nb=mk(.08);nz=mk(4.5);if(!T){T=HOME;cur=-1}bus=mkBus();nx=ctx.currentTime+.2;tm=setInterval(sched,400);sync()}catch(e){ctx=null}}
+ function fx(kind){if(muted||!ctx||ctx.state!=="running")return;const t=ctx.currentTime,o=ctx.destination;
+  if(kind==="ok"){tone(659.25,t,.25,"sine",.18,o);tone(880,t+.12,.35,"sine",.18,o)}
+  else if(kind==="no"){tone(220,t,.3,"sine",.14,o);tone(185,t+.15,.35,"sine",.12,o)}
+  else if(kind==="star"){[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,t+i*.09,.4,"triangle",.16,o))}}
+ function toggle(){muted=!muted;try{localStorage.setItem("hbb-mute",muted?"1":"0")}catch(e){}paint();if(!muted&&!ctx)init();else sync()}
+ document.addEventListener("visibilitychange",()=>{hidden=document.hidden;sync()});
+ document.addEventListener("pointerdown",init,{once:true});
+ addEventListener("DOMContentLoaded",paint);
+ return{toggle,fx,track,paint,init,gen,get muted(){return muted},get cur(){return cur},get running(){return !!ctx&&ctx.state==="running"}}})();
+function star(k){if(!won[k])snd.fx("star");won[k]=1;save();count()}
 function count(){$("#stars").textContent="⭐ "+num(Object.keys(won).length)}
 const open_=n=>n===0||!!won[(n-1)+"-quiz"];
 function el(t,txt,cls){const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
@@ -119,6 +177,7 @@ function showVerse(){
  verse.forEach((w,n)=>{const x=el("span",blanks.includes(n)?"_____":w);if(blanks.includes(n))slots.push([x,w]);line.append(x," ")});
  const choices=slots.map(x=>x[1]);choices.push(choices.shift());
  choices.forEach(w=>{const b=btn(w,()=>{
+  if(w!==slots[i][1])snd.fx("no");else snd.fx("ok");
   if(w===slots[i][1]){slots[i][0].textContent=w;slots[i][0].style.fontWeight=700;b.disabled=true;i++;
    if(i==slots.length){star(s+"-verse");m.textContent="स्याबास! तपाईंले पद पूरा गर्नुभयो। ⭐";const n=el("div",null,"row");n.append(btn("रंग भरौँ →",()=>go(2),"primary"));m.after(n)}else m.textContent="मिल्यो!"}
   else m.textContent="फेरि प्रयास गरौँ।"});r.append(b)});
@@ -164,7 +223,7 @@ function showMemory(){
     else{m.textContent="मिलेन, फेरि हेरौँ।";setTimeout(()=>{x.className="down";y.className="down";open=[];lock=false},900)}}});
   b.className="down";b.setAttribute("aria-label","कार्ड");b.innerHTML=S[s].art[i]+"<b>❓</b>";grid.append(b)});
  c.append(el("h2","मेमोरी कार्ड"),el("p","उस्तै चित्रका दुई कार्ड खोज।"),grid,m);view.append(c)}
-function openStory(n){s=n;page=q=score=0;pv=0;nav.hidden=false;go(0)}
+function openStory(n){snd.track(n);s=n;page=q=score=0;pv=0;nav.hidden=false;go(0)}
 function showQuiz(){
  const quiz=S[s].q;view.replaceChildren();const c=el("div",null,"card");
  if(q==quiz.length){
@@ -173,7 +232,7 @@ function showQuiz(){
    c.append(el("h2",s==S.length-1?"सबै लेभल पूरा भयो! 🏆":"लेभल "+num(s+1)+" पास! 🎉"),el("div","🏅","pic"));
    if(s<S.length-1)r.append(btn("🔓 अर्को लेभल: "+S[s+1].t+" →",()=>openStory(s+1),"primary"));
    r.append(btn("🏠 सबै कथाहरू",home))}
-  else{c.append(el("h2","अझै एक पटक! 💪"),el("div","📖","pic"),el("p","अर्को लेभल खोल्न कम्तीमा २ उत्तर मिल्नुपर्छ।"));
+  else{snd.fx("no");c.append(el("h2","अझै एक पटक! 💪"),el("div","📖","pic"),el("p","अर्को लेभल खोल्न कम्तीमा २ उत्तर मिल्नुपर्छ।"));
    r.append(btn("कथा फेरि पढौँ",()=>openStory(s),"primary"),btn("फेरि खेलौँ",()=>{q=score=0;showQuiz()}))}
   c.querySelector("h2").after(el("p",num(quiz.length)+" मध्ये "+num(score)+" उत्तर मिल्यो।"));
   c.append(r);view.append(c);return}
@@ -181,7 +240,7 @@ function showQuiz(){
  order=raw.slice();for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
  const next=btn("अर्को →",()=>{q++;showQuiz()},"primary");next.hidden=true;
  order.forEach(o=>{const b=btn(o,()=>{
-  const ok=o===raw[0];if(ok)score++;else b.className="bad";
+  const ok=o===raw[0];if(ok)score++;else b.className="bad";snd.fx(ok?"ok":"no");
   list.querySelectorAll("button").forEach((x,i)=>{x.disabled=true;if(order[i]===raw[0])x.className="good"});
   m.textContent=ok?"✓ ठीक उत्तर!":"ठीक उत्तर हरियो रंगमा छ।";next.hidden=false});list.append(b)});
  c.append(el("h2","प्रश्न "+num(q+1)),el("p",t),list,m,next);view.append(c)}
@@ -189,29 +248,41 @@ const tabs=[["📖 कथा",showStory],["✝️ पद",showVerse],["🎨 र�
 const nav=$("#nav");
 function go(i){[...nav.children].slice(0,4).forEach((b,n)=>b.setAttribute("aria-current",n==i));tabs[i][1]();view.scrollTop=0}
 function hero(){const img=el("img",null,"hero");img.src="logo.jpg";img.alt="हाम्रो बाल बाइबल";return img}
+const AV=["🦁","🐑","🐘","🐻","🦊","🐰","🐼","🐯","🕊️","🐠"];
+function face(p,sz){const d=el("span",null,"face");d.style.width=d.style.height=sz+"px";d.style.fontSize=Math.round(sz*.6)+"px";
+ if(p.ph){const im=el("img");im.src=p.ph;im.alt="";d.append(im)}else d.textContent=p.av||"🙂";return d}
+function shrink(file,cb){const r=new FileReader();r.onerror=()=>cb(null);r.onload=()=>{const im=new Image();im.onerror=()=>cb(null);im.onload=()=>{
+ try{const c=document.createElement("canvas");c.width=c.height=96;const x=c.getContext("2d"),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,96,96);cb(c.toDataURL("image/jpeg",.8))}catch(e){cb(null)}};im.src=r.result};r.readAsDataURL(file)}
 function login(){
- nav.hidden=true;$("#who").hidden=true;$("#stars").hidden=true;view.replaceChildren();
+ snd.track(-1);nav.hidden=true;$("#who").hidden=true;$("#stars").hidden=true;view.replaceChildren();
  const f=el("form",null,"card"),input=el("input"),go_=el("button","सुरु गरौँ →","primary"),r=el("div",null,"col");
  const age=el("select");age.id="age";age.required=true;age.setAttribute("aria-label","तिम्रो उमेर");age.append(new Option("तिम्रो उमेर छान","",true,true));age.options[0].disabled=true;for(let a=4;a<=14;a++)age.append(new Option(num(a)+" वर्ष",a));
  input.id="name";input.maxLength=20;input.required=true;input.placeholder="यहाँ नाम लेख";input.autocomplete="off";input.setAttribute("aria-label","तिम्रो नाम");go_.type="submit";
+ const draft={av:AV[Math.floor(Math.random()*AV.length)],ph:null},prev=el("div",null,"me"),pick=el("div",null,"row"),file=el("input");
+ file.type="file";file.accept="image/*";file.hidden=true;file.id="photo";
+ function drawPick(){prev.replaceChildren(face(draft,72));pick.replaceChildren();
+  AV.forEach(a=>{const b=btn(a,()=>{draft.av=a;draft.ph=null;drawPick()},"av");b.setAttribute("aria-pressed",String(!draft.ph&&draft.av===a));b.setAttribute("aria-label","अवतार "+a);pick.append(b)});
+  pick.append(btn(draft.ph?"📷 अर्को फोटो":"📷 आफ्नै फोटो राख",()=>file.click()));if(draft.ph)pick.append(btn("🗑️ फोटो हटाऔँ",()=>{draft.ph=null;drawPick()}))}
+ file.onchange=()=>{const x=file.files[0];file.value="";if(x)shrink(x,d=>{if(d){draft.ph=d;drawPick()}})};
+ input.oninput=()=>{const p=data.players.find(p=>p.n===input.value.trim());if(p){draft.av=p.av||draft.av;draft.ph=p.ph||null;if(p.age)age.value=p.age;drawPick()}};
  f.onsubmit=e=>{e.preventDefault();const n=input.value.trim();if(!n){input.value="";input.focus();return}
   if(!age.value){age.focus();return}
-  let i=data.players.findIndex(p=>p.n===n);if(i<0){i=data.players.push({n,won:{}})-1}data.players[i].age=+age.value;enter(i)};
- r.append(input,age,go_);f.append(el("h2","जय मसीह! 🙏"),el("p","तिम्रो नाम र उमेर लेख"),r);
- if(data.players.length){const l=el("div",null,"row");data.players.forEach((p,i)=>l.append(btn("👤 "+p.n,()=>enter(i))));f.append(el("p","वा आफ्नो नाम छान:"),l)}
+  let i=data.players.findIndex(p=>p.n===n);if(i<0){i=data.players.push({n,won:{}})-1}const P=data.players[i];P.age=+age.value;P.av=draft.av;if(draft.ph)P.ph=draft.ph;else delete P.ph;enter(i)};
+ drawPick();r.append(input,age,go_);f.append(el("h2","जय मसीह! 🙏"),el("p","तिम्रो नाम, उमेर र तस्बिर छान"),input,age,el("p","तिम्रो तस्बिर:"),prev,pick,file,go_);
+ if(data.players.length){const l=el("div",null,"row");data.players.forEach((p,i)=>{const b=btn(null,()=>enter(i));b.append(face(p,28),document.createTextNode(" "+p.n));l.append(b)});f.append(el("p","वा आफ्नो नाम छान:"),l)}
  view.append(hero(),el("p"),f);view.scrollTop=0}
 function enter(i){data.cur=i;won=data.players[i].won;save();paints={};pv=0;
- $("#who").hidden=false;$("#stars").hidden=false;$("#who").textContent="👤 "+data.players[i].n;count();home()}
-$("#who").onclick=login;
+ const w=$("#who"),p=data.players[i],nm=el("span",p.n,"nm");w.replaceChildren(face(p,26),nm);w.hidden=false;$("#stars").hidden=false;count();home()}
+$("#who").onclick=login;$("#snd").onclick=snd.toggle;snd.paint();
 function home(){
- nav.hidden=true;view.replaceChildren();
- const pl=data.players[data.cur];const hello=el("h2","जय मसीह, "+pl.n+(pl.age?" ("+num(pl.age)+" वर्ष)":"")+"! 👋");hello.style.textAlign="center";
+ snd.track(-1);nav.hidden=true;view.replaceChildren();
+ const pl=data.players[data.cur];const hello=el("h2","जय मसीह, "+pl.n+(pl.age?" ("+num(pl.age)+" वर्ष)":"")+"! 👋");hello.style.textAlign="center";const me=el("div",null,"me");me.append(face(pl,72),hello);
  const list=el("div",null,"list");
  S.forEach((x,n)=>{const ok=open_(n),b=btn(null,()=>openStory(n),ok?"":"locked");b.disabled=!ok;
   const got=["story","verse","paint","quiz","order","memory"].filter(k=>won[n+"-"+k]).length;
   const th=el("div",null,"thumb");th.innerHTML=x.art[x.art.length-1];
   b.append(th,el("span","लेभल "+num(n+1),"level"),el("strong",x.t),el("em",!ok?"🔒 अघिल्लो क्विज पास गर":"⭐".repeat(got)||"सुरु गरौँ"));list.append(b)});
- view.append(hero(),hello,list);view.scrollTop=0}
+ view.append(hero(),me,list);view.scrollTop=0}
 tabs.forEach(([t],i)=>nav.append(btn(t,()=>go(i))));
 const hb=btn("🏠 सबै कथाहरू",home);hb.style.cssText="grid-column:1/-1;min-height:40px";nav.append(hb);
 if(data.players[data.cur])enter(data.cur);else login();
